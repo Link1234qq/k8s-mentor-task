@@ -8,10 +8,6 @@ variable "allowed_cidr_blocks" {
   description = "Allowed CIDR blocks for the security group"
 }
 
-variable "aws_profile" {
-  type        = string
-  description = "AWS profile to use"
-}
 
 variable "cluster_name" {
   type        = string

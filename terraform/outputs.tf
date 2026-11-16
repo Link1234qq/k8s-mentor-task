@@ -17,3 +17,8 @@ output "private_subnet_ids" {
 output "nat_public_ips" {
   value = module.vpc.nat_public_ips
 }
+
+output "nodes_sg_id" {
+  description = "ID of the nodes security group"
+  value       = module.security_groups.nodes_sg_id
+}
