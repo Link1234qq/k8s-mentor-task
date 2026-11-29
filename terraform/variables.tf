@@ -13,3 +13,8 @@ variable "cluster_name" {
   type        = string
   description = "Name of the cluster"
 }
+variable "permissions_boundary_name" {
+  type        = string
+  description = "IAM permissions boundary required for all roles in this account"
+  default     = "eo_role_boundary"
+}

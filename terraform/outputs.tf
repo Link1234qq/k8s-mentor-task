@@ -20,5 +20,18 @@ output "nat_public_ips" {
 
 output "nodes_sg_id" {
   description = "ID of the nodes security group"
-  value       = module.security_groups.nodes_sg_id
+  value       = module.security.nodes_sg_id
+}
+
+output "control_plane_id" {
+  description = "Use: aws ssm start-session --target <id>"
+  value       = module.compute.control_plane_id
+}
+
+output "control_plane_private_ip" {
+  value = module.compute.control_plane_private_ip
+}
+
+output "worker_ids" {
+  value = module.compute.worker_ids
 }
