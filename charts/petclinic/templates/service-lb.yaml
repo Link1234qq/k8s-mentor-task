@@ -1,0 +1,25 @@
+{{- if .Values.loadBalancer.enabled }}
+{{- if not .Values.loadBalancer.sourceRanges }}
+{{- fail "loadBalancer.sourceRanges must be set (otherwise NodePorts are opened to 0.0.0.0/0)" }}
+{{- end }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "petclinic.fullname" . }}-lb
+  labels:
+    {{- include "petclinic.labels" . | nindent 4 }}
+  {{- with .Values.loadBalancer.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: LoadBalancer
+  loadBalancerSourceRanges:
+    {{- toYaml .Values.loadBalancer.sourceRanges | nindent 4 }}
+  selector:
+    {{- include "petclinic.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.loadBalancer.port }}
+      targetPort: http
+{{- end }}

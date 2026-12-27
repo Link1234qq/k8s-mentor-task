@@ -1,0 +1,95 @@
+replicaCount: 2
+
+image:
+  repository: springcommunity/spring-petclinic
+  # Defaults to .Chart.AppVersion
+  tag: ""
+  pullPolicy: IfNotPresent
+
+nameOverride: ""
+fullnameOverride: ""
+
+containerPort: 8080
+
+# Public image is a GraalVM native image: liveness/readiness groups are not compiled in,
+# so all probes use /actuator/health
+probes:
+  path: /actuator/health
+  startup:
+    periodSeconds: 5
+    failureThreshold: 12
+  liveness:
+    periodSeconds: 10
+    failureThreshold: 3
+  readiness:
+    periodSeconds: 5
+    failureThreshold: 3
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 512Mi
+
+# Extra environment variables for the container
+extraEnv: []
+#  - name: FOO
+#    value: bar
+
+podAnnotations: {}
+podLabels: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+# Internal service, used by the Ingress (task item 6.2)
+service:
+  type: ClusterIP
+  port: 80
+
+# Dedicated public NLB (task item 6.1)
+loadBalancer:
+  enabled: true
+  port: 80
+  # Must be set: without it the cloud controller opens NodePorts to 0.0.0.0/0
+  sourceRanges:
+    - 85.223.209.18/32
+  annotations:
+    # NLB type must be present at creation time
+    service.beta.kubernetes.io/aws-load-balancer-type: nlb
+
+# Exposure through the ingress controller (task item 6.2)
+ingress:
+  enabled: true
+  className: traefik
+  annotations: {}
+  # Empty host = match any host (NLB DNS name)
+  host: ""
+  path: /
+  pathType: Prefix
+  tls: []
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# Database. Disabled = in-memory H2 (default Spring profile).
+# Enabled = Spring "postgres" profile; password comes from a Secret.
+database:
+  enabled: false
+  url: ""            # jdbc:postgresql://<rds-endpoint>:5432/petclinic
+  username: petclinic
+  # Secret with the password (key below). Created by External Secrets when externalSecret.enabled
+  passwordSecret:
+    name: ""         # defaults to <fullname>-db
+    key: POSTGRES_PASS
+  # Pull the password from AWS Secrets Manager (task item 7). Requires External Secrets Operator.
+  externalSecret:
+    enabled: false
+    refreshInterval: 1h
+    secretStoreRef:
+      kind: ClusterSecretStore
+      name: aws-secrets-manager
+    remoteKey: petclinic/db   # Secrets Manager secret name
+    property: password        # JSON key inside the secret

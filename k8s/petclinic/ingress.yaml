@@ -1,0 +1,19 @@
+# Exposed through Traefik ingress controller (task item 6.2).
+# VPN-only access is enforced on the Traefik NLB (loadBalancerSourceRanges).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: petclinic
+  namespace: petclinic
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: petclinic
+                port:
+                  name: http

@@ -1,0 +1,19 @@
+Petclinic {{ .Chart.AppVersion }} deployed as release "{{ .Release.Name }}" in namespace "{{ .Release.Namespace }}".
+{{- if .Values.loadBalancer.enabled }}
+
+Dedicated NLB (allowed: {{ join ", " .Values.loadBalancer.sourceRanges }}):
+  kubectl get svc {{ include "petclinic.fullname" . }}-lb -n {{ .Release.Namespace }} -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
+{{- end }}
+{{- if .Values.ingress.enabled }}
+
+Through ingress controller ({{ .Values.ingress.className }}):
+  kubectl get svc -n traefik traefik -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
+  then open http://<dns>{{ .Values.ingress.path }}
+{{- end }}
+{{- if .Values.database.enabled }}
+
+Database: PostgreSQL ({{ .Values.database.url }}), password from Secret {{ include "petclinic.dbSecretName" . }}
+{{- else }}
+
+Database: in-memory H2 (data is lost on restart)
+{{- end }}

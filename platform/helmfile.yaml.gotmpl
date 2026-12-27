@@ -1,0 +1,16 @@
+# Cluster platform add-ons (ingress, later: ESO, LGTM, exporters, ...)
+# Required env: ALLOWED_CIDR (EPAM VPN CIDR allowed to reach load balancers)
+
+repositories:
+  - name: traefik
+    url: https://traefik.github.io/charts
+
+releases:
+  # Task item 4: ingress controller, exposed via NLB reachable from EPAM VPN only
+  - name: traefik
+    namespace: traefik
+    createNamespace: true
+    chart: traefik/traefik
+    version: 43.3.1
+    values:
+      - values/traefik.yaml.gotmpl
