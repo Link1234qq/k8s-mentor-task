@@ -13,6 +13,8 @@ module "security" {
   source               = "./security"
   cluster_name         = var.cluster_name
   vpc_id               = module.vpc.vpc_id
+  vpc_cidr_block       = module.vpc.vpc_cidr_block
+  allowed_cidr_blocks  = var.allowed_cidr_blocks
   permissions_boundary = local.permissions_boundary_arn
 }
 
@@ -23,4 +25,5 @@ module "compute" {
   nodes_sg_id                    = module.security.nodes_sg_id
   control_plane_instance_profile = module.security.control_plane_instance_profile
   node_instance_profile          = module.security.node_instance_profile
+  allowed_cidr_blocks            = var.allowed_cidr_blocks
 }

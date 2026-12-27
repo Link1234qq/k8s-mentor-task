@@ -1,5 +1,13 @@
 data "aws_region" "current" {}
 
+locals {
+  join_param_name = "/${var.cluster_name}/join-command"
+
+  common_user_data = templatefile("${path.module}/scripts/common.sh.tpl", {
+    k8s_version = var.k8s_version
+  })
+}
+
 # Ubuntu 24.04 LTS (Canonical), latest image
 data "aws_ami" "ubuntu" {
   most_recent = true
@@ -19,10 +27,20 @@ resource "aws_instance" "control_plane" {
   vpc_security_group_ids = [var.nodes_sg_id]
   iam_instance_profile   = var.control_plane_instance_profile
 
-  user_data = templatefile("${path.module}/scripts/control-plane.sh.tpl", {
-    cluster_name = var.cluster_name
-    region       = data.aws_region.current.region
-  })
+  user_data = join("\n", [
+    local.common_user_data,
+    templatefile("${path.module}/scripts/control-plane.sh.tpl", {
+      cluster_name      = var.cluster_name
+      region            = data.aws_region.current.region
+      pod_cidr          = var.pod_cidr
+      calico_version    = var.calico_version
+      ccm_chart_version = var.ccm_chart_version
+      join_param_name   = local.join_param_name
+
+      traefik_chart_version = var.traefik_chart_version
+      allowed_cidr_blocks   = var.allowed_cidr_blocks
+    }),
+  ])
   user_data_replace_on_change = true
 
   metadata_options {
@@ -52,10 +70,14 @@ resource "aws_instance" "worker" {
   vpc_security_group_ids = [var.nodes_sg_id]
   iam_instance_profile   = var.node_instance_profile
 
-  user_data = templatefile("${path.module}/scripts/worker.sh.tpl", {
-    cluster_name = var.cluster_name
-    region       = data.aws_region.current.region
-  })
+  user_data = join("\n", [
+    local.common_user_data,
+    templatefile("${path.module}/scripts/worker.sh.tpl", {
+      region           = data.aws_region.current.region
+      join_param_name  = local.join_param_name
+      control_plane_ip = aws_instance.control_plane.private_ip
+    }),
+  ])
   user_data_replace_on_change = true
 
   metadata_options {
