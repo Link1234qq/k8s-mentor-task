@@ -70,6 +70,21 @@ helm upgrade --install aws-cloud-controller-manager aws-ccm/aws-cloud-controller
   --version ${ccm_chart_version} \
   --set 'args={--v=2,--cloud-provider=aws,--configure-cloud-routes=false}'
 
+# ---------- wait for workers ----------
+# LoadBalancer services must be created after workers are Ready and initialized by CCM
+# (providerID set), otherwise the NLB may get no/partial targets
+echo "Waiting for ${worker_count} worker(s) to join and get initialized..."
+for i in $(seq 1 90); do
+  READY=$(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' --no-headers 2>/dev/null | awk '$2=="Ready"' | wc -l || true)
+  INITIALIZED=$(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{range .items[*]}{.spec.providerID}{"\n"}{end}' 2>/dev/null | grep -c '^aws://' || true)
+  if [ "$${READY}" -ge ${worker_count} ] && [ "$${INITIALIZED}" -ge ${worker_count} ]; then
+    echo "Workers ready: $${READY}, initialized: $${INITIALIZED}"
+    break
+  fi
+  echo "Workers ready: $${READY}/${worker_count}, initialized: $${INITIALIZED}/${worker_count} ($i/90)"
+  sleep 10
+done
+
 # ---------- Ingress controller: Traefik (task item 4) ----------
 # NLB annotation must be set at creation; only allowed CIDR (EPAM VPN) can reach it
 helm repo add traefik https://traefik.github.io/charts

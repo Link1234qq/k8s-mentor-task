@@ -8,6 +8,16 @@ export HOME=/root
 export DEBIAN_FRONTEND=noninteractive
 export PATH="$${PATH}:/snap/bin"
 
+# ---------- wait for outbound internet (NAT) ----------
+for i in $(seq 1 60); do
+  curl -s -m 5 -o /dev/null http://archive.ubuntu.com && break
+  echo "Waiting for outbound connectivity ($i/60)..."
+  sleep 10
+done
+
+# Retry apt downloads on transient network errors
+echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries
+
 # ---------- hostname = EC2 private DNS name (required by aws-cloud-controller-manager) ----------
 IMDS_TOKEN=$(curl -sX PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
 imds() { curl -s -H "X-aws-ec2-metadata-token: $${IMDS_TOKEN}" "http://169.254.169.254/latest/meta-data/$1"; }

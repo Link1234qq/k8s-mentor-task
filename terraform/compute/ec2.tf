@@ -38,6 +38,7 @@ resource "aws_instance" "control_plane" {
       join_param_name   = local.join_param_name
 
       traefik_chart_version = var.traefik_chart_version
+      worker_count          = var.worker_count
       allowed_cidr_blocks   = var.allowed_cidr_blocks
     }),
   ])

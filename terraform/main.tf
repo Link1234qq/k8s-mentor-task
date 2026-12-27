@@ -26,4 +26,8 @@ module "compute" {
   control_plane_instance_profile = module.security.control_plane_instance_profile
   node_instance_profile          = module.security.node_instance_profile
   allowed_cidr_blocks            = var.allowed_cidr_blocks
+
+  # Nodes are in private subnets: NAT gateway and routes must exist before
+  # instances boot, otherwise apt/curl in user_data fail
+  depends_on = [module.vpc]
 }
