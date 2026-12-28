@@ -1,16 +1,30 @@
-# Cluster platform add-ons (ingress, later: ESO, LGTM, exporters, ...)
-# Required env: ALLOWED_CIDR (EPAM VPN CIDR allowed to reach load balancers)
+# Cluster platform add-ons. Installed by scripts/deploy.sh (helmfile sync on the control plane).
+# Bootstrap-critical components (Calico, cloud controller, Traefik) are installed by user_data instead.
 
 repositories:
-  - name: traefik
-    url: https://traefik.github.io/charts
+  - name: external-secrets
+    url: https://charts.external-secrets.io
+  - name: prometheus-community
+    url: https://prometheus-community.github.io/helm-charts
 
 releases:
-  # Task item 4: ingress controller, exposed via NLB reachable from EPAM VPN only
-  - name: traefik
-    namespace: traefik
+  # Task item 7: syncs the DB password from AWS Secrets Manager into a k8s Secret
+  - name: external-secrets
+    namespace: external-secrets
     createNamespace: true
-    chart: traefik/traefik
-    version: 43.3.1
+    chart: external-secrets/external-secrets
+    version: 3.0.0
+    wait: true
+    timeout: 600
+
+  # Monitoring 1.1/1.4/1.5/1.11/1.12: Prometheus, Grafana, node-exporter, kube-state-metrics,
+  # default Kubernetes dashboards, Grafana via Traefik ingress, retention
+  - name: kube-prometheus-stack
+    namespace: monitoring
+    createNamespace: true
+    chart: prometheus-community/kube-prometheus-stack
+    version: 96.11.0
+    wait: true
+    timeout: 900
     values:
-      - values/traefik.yaml.gotmpl
+      - values/kube-prometheus-stack.yaml

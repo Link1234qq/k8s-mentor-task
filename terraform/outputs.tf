@@ -35,3 +35,23 @@ output "control_plane_private_ip" {
 output "worker_ids" {
   value = module.compute.worker_ids
 }
+
+output "aws_region" {
+  value = var.aws_region
+}
+
+output "allowed_cidr_blocks" {
+  value = var.allowed_cidr_blocks
+}
+
+output "db_jdbc_url" {
+  value = module.database.jdbc_url
+}
+
+output "db_username" {
+  value = module.database.username
+}
+
+output "db_secret_arn" {
+  value = module.database.secret_arn
+}

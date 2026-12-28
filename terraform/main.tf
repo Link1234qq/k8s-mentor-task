@@ -31,3 +31,12 @@ module "compute" {
   # instances boot, otherwise apt/curl in user_data fail
   depends_on = [module.vpc]
 }
+
+module "database" {
+  source             = "./database"
+  cluster_name       = var.cluster_name
+  vpc_id             = module.vpc.vpc_id
+  private_subnet_ids = module.vpc.private_subnet_ids
+  nodes_sg_id        = module.security.nodes_sg_id
+  node_role_name     = module.security.node_role_name
+}

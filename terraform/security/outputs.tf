@@ -24,3 +24,7 @@ output "node_role_arn" {
 output "control_plane_role_name" {
   value = aws_iam_role.control_plane.name
 }
+
+output "node_role_name" {
+  value = aws_iam_role.node.name
+}

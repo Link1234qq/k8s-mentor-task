@@ -1,0 +1,85 @@
+# Alerts are handled by Grafana alerting (task 1.8) -> no Alertmanager
+alertmanager:
+  enabled: false
+
+# kubeadm binds etcd / scheduler / controller-manager / kube-proxy metrics to 127.0.0.1,
+# so Prometheus cannot scrape them. Disable those targets and their rules to avoid
+# permanent "target down" alerts. (Can be enabled later by changing bind addresses in kubeadm.)
+kubeEtcd:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+defaultRules:
+  create: true
+  rules:
+    etcd: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeControllerManager: false
+    kubeProxy: false
+
+prometheus:
+  prometheusSpec:
+    # Task 1.12: metrics retention
+    retention: 7d
+    retentionSize: 8GB
+
+    # Pick up ServiceMonitors / PodMonitors / rules from any namespace and release
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+
+    resources:
+      requests:
+        cpu: 200m
+        memory: 1Gi
+      limits:
+        memory: 2Gi
+
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: local-path
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 10Gi
+
+grafana:
+  # Admin credentials from a Secret created by scripts/deploy.sh (random password)
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+
+  defaultDashboardsTimezone: browser
+
+  persistence:
+    enabled: true
+    storageClassName: local-path
+    size: 2Gi
+
+  # Task 1.11: Grafana through the Traefik ingress (VPN-only NLB) under /grafana
+  grafana.ini:
+    server:
+      root_url: "%(protocol)s://%(domain)s/grafana/"
+      serve_from_sub_path: true
+
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    path: /grafana
+    pathType: Prefix
+    hosts: []
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
