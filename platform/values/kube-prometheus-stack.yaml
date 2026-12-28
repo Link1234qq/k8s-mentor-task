@@ -59,6 +59,14 @@ grafana:
 
   defaultDashboardsTimezone: browser
 
+  # Loki for logs (task 1.9)
+  additionalDataSources:
+    - name: Loki
+      uid: loki
+      type: loki
+      access: proxy
+      url: http://loki.monitoring.svc.cluster.local:3100
+
   persistence:
     enabled: true
     storageClassName: local-path

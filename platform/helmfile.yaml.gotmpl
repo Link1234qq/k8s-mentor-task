@@ -6,6 +6,8 @@ repositories:
     url: https://charts.external-secrets.io
   - name: prometheus-community
     url: https://prometheus-community.github.io/helm-charts
+  - name: grafana
+    url: https://grafana.github.io/helm-charts
 
 releases:
   # Task item 7: syncs the DB password from AWS Secrets Manager into a k8s Secret
@@ -28,3 +30,27 @@ releases:
     timeout: 900
     values:
       - values/kube-prometheus-stack.yaml
+
+  # Monitoring 1.1/1.9/1.12: log storage, 7d retention
+  - name: loki
+    namespace: monitoring
+    createNamespace: true
+    chart: grafana/loki
+    version: 7.8.0
+    wait: true
+    timeout: 600
+    values:
+      - values/loki.yaml
+
+  # Monitoring 1.1/1.9/1.10: collects logs of all pods, adds pod_ns, ships to Loki
+  - name: alloy
+    namespace: monitoring
+    createNamespace: true
+    chart: grafana/alloy
+    version: 1.17.0
+    wait: true
+    timeout: 600
+    needs:
+      - monitoring/loki
+    values:
+      - values/alloy.yaml
